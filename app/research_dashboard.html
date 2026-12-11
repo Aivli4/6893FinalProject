@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HealthMon | Autonomous Patient Monitoring Demo</title>
+<style>
+  :root{color-scheme:light;--ink:#152c3a;--muted:#4c626c;--line:#d6e1e1;--paper:#f1f6f5;--teal:#006d66;--warm:#a23f1c}
+  *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Segoe UI",sans-serif}
+  header{background:#102e38;color:#fff;padding:27px max(24px,calc((100vw - 1180px)/2));border-bottom:4px solid #307d76}
+  h1,h2,h3,p{margin:0} h1{font-size:clamp(25px,4vw,36px);letter-spacing:.025em} header p{margin-top:5px;color:#d9e8e6}
+  main{max-width:1228px;margin:auto;padding:22px 24px 40px} h2{font-size:19px;margin-bottom:13px} h3{font-size:15px;margin:9px 0 6px}
+  select,button{font:inherit;border:1px solid #a5bcbd;border-radius:6px;background:#fff;color:var(--ink);padding:5px 10px} button{cursor:pointer}
+  button.primary{background:var(--teal);border-color:var(--teal);color:#fff;min-width:80px}
+  select:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #307d76;outline-offset:2px}
+  .toolbar,.controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+  .toolbar{margin-bottom:16px}.toolbar p{color:var(--muted)} input[type=range]{min-width:120px;flex:1;accent-color:var(--teal)}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px;min-width:0}
+  .grid{display:grid;grid-template-columns:1.12fr 1fr;gap:14px;margin:14px 0}
+  .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:8px}
+  .stat{background:#eff6f5;border-radius:8px;padding:9px 10px;color:var(--muted);font-size:13px}
+  .stat strong{display:block;color:var(--ink);font-size:17px;font-variant-numeric:tabular-nums}
+  canvas{display:block;width:100%;height:225px;cursor:crosshair}.controls{margin-top:9px}
+  .legend{color:var(--muted);font-size:13px;margin-top:4px;display:flex;flex-wrap:wrap;gap:15px}
+  .teal{color:var(--teal)} .alert{color:var(--warm)} .muted{color:var(--muted)} .small{font-size:13px}
+  .whatif{display:grid;grid-template-columns:105px 1fr;gap:6px 9px;margin-top:8px;font-size:13px}
+  .observation{padding:8px 0;border-bottom:1px solid var(--line)} .list{padding:0;margin:0;list-style:none}
+  .list li{padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+  .hypotheses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .hypotheses ul{margin:0;padding:0;list-style:none}.hypotheses li{display:flex;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
+  .cue{margin-top:8px;background:#f1f6f5;padding:7px 9px;border-radius:6px}.foundation{margin-top:14px}
+  .list button{border:0;padding:2px 7px;margin-right:5px;background:#edf5f4;color:var(--teal);font-variant-numeric:tabular-nums}
+  .table-area{overflow:auto} table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:8px 7px;border-bottom:1px solid var(--line)} th:first-child,td:first-child{text-align:left}
+  th,td:first-child{white-space:normal} #metrics td:first-child{min-width:160px}
+  tbody tr.main{background:#e9f4f1;font-weight:600}
+  .benchmark{margin-top:14px}.benchmark h2{margin-bottom:5px}.benchmark h3{margin-top:15px}
+  @media(max-width:780px){main{padding:15px 12px 25px}.grid{grid-template-columns:1fr}.panel{padding:13px}canvas{height:185px}}
+</style>
+</head>
+<body>
+<header><h1>Autonomous Patient Monitoring</h1><p>Patient-state estimates and triage decisions for simulated patients</p></header>
+<main>
+  <div class="toolbar">
+    <label for="patient">Simulated patient</label><select id="patient"></select>
+    <p id="profile"></p>
+  </div>
+  <section class="panel" aria-labelledby="timelineTitle">
+    <h2 id="timelineTitle">Risk and Action Timeline</h2>
+    <canvas id="chart" aria-label="Timeline of estimated anomaly probability and review recommendations"></canvas>
+    <div class="legend"><span class="teal">━ Estimated anomaly risk</span><span class="alert">◆ Human review recommended</span>
+      <label><input type="checkbox" id="truth"> Show simulated event labels</label></div>
+    <div class="controls"><button class="primary" id="play">Play</button><button id="previous" aria-label="Previous decision">‹</button>
+      <button id="next" aria-label="Next decision">›</button><input id="position" type="range" min="0" value="0" aria-label="Replay position">
+      <output id="time"></output>
+    </div>
+  </section>
+  <div class="grid">
+    <section class="panel" aria-labelledby="decisionTitle"><h2 id="decisionTitle">Current Decision</h2><div id="decision" aria-live="polite"></div></section>
+    <section class="panel" aria-labelledby="memoryTitle"><h2 id="memoryTitle">Similar Cases and Review Feedback</h2><div id="memory"></div></section>
+  </div>
+  <section id="assessment" class="panel" hidden><h2>Patient State Estimate</h2><div id="hypotheses"></div></section>
+  <section class="panel foundation"><h2>Rechecks, Check-ins, and Escalations</h2><ul id="events" class="list"></ul></section>
+  <section id="benchmark" class="panel benchmark" hidden><h2>Held-Out Evaluation</h2>
+    <p id="setup" class="muted small"></p><div id="metrics"></div></section>
+  <section id="understanding" class="panel benchmark" hidden><h2>Patient State Estimation Results</h2><div id="understanding-metrics"></div></section>
+</main>
+<script type="application/json" id="payload">__RESEARCH_DATA__</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("payload").textContent);
+const q = (id) => document.getElementById(id);
+const actionLabel = {MONITOR:"Keep monitoring", RECHECK:"Request a recheck", INVESTIGATE:"Ask the patient", ESCALATE:"Recommend human review"};
+const stateLabel = {stable:"Stable",exercise:"Exercise",sleep_loss:"Sleep loss",sensor_problem:"Sensor issue",acute:"Acute anomaly",gradual:"Gradual deterioration",subtle:"Subtle deviation from baseline"};
+const conditionLabel = {"hypertension":"Hypertension","copd":"COPD","afib":"Atrial fibrillation","sleep apnea":"Sleep apnea","heart failure":"Heart failure"};
+const eventLabel = {exercise:"Exercise",sleep_deprivation:"Sleep loss",sensor_noise:"Sensor noise",missing_data:"Missing data",
+  sudden_tachycardia:"Sudden tachycardia",acute_hypoxemia:"Acute hypoxemia",gradual_deterioration:"Gradual deterioration",
+  hypertensive_episode:"Hypertensive episode",subtle_deviation:"Subtle deviation from baseline",sensor_problem:"Sensor interference or missing data"};
+const scenarios = {standard:"Standard scenario",compound:"Overlapping events",novel:"Unseen event patterns"};
+const splitLabel = {shifted:"Higher noise",test:"Standard",complex:"Overlapping events",novel:"Unseen event patterns"};
+const variant = {fixed_threshold:"Fixed thresholds",original_rule_agent:"Original rule-based agent",world_model_planner:"World model planner",
+  closed_loop:"Patient understanding policy",closed_loop_no_similar_cases:"Patient understanding policy without case retrieval",
+  previous_closed_loop:"Earlier closed-loop policy"};
+const vitalLabel = {hr:"Heart rate",spo2:"Oxygen saturation",temp:"Temperature",sbp:"Systolic BP",dbp:"Diastolic BP"};
+const responseLabels = {RECHECK:["Near baseline","Still deviating","Still far from baseline"],INVESTIGATE:["No response","No significant change reported","Activity, rest, or device issue reported","Symptoms reported"]};
+const escapeText = (value) => String(value).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (x) => x == null ? "—" : (x*100).toFixed(1)+"%";
+const clock = (t) => "Day "+(Math.floor(t/1440)+1)+" "+String(Math.floor(t%1440/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
+let patient = data.patients[0], index = 0, timer = null;
+const canvas = q("chart");
+const profileSelect = q("patient");
+data.patients.forEach((p,i) => profileSelect.add(new Option(p.id, i)));
+function chart() {
+  const width = canvas.clientWidth, height = canvas.clientHeight, dpr = window.devicePixelRatio || 1;
+  canvas.width = width*dpr; canvas.height = height*dpr;
+  const c = canvas.getContext("2d"); c.scale(dpr,dpr);
+  const left = 42, right = width-15, top = 17, bottom = height-27;
+  const start = patient.choices[0].minute, end = patient.choices.at(-1).next_minute;
+  const x = (t) => left+(right-left)*(t-start)/(end-start);
+  const y = (p) => bottom-(bottom-top)*p;
+  c.font="12px Segoe UI, sans-serif"; c.textBaseline="middle";
+  if(q("truth").checked) patient.events.filter(e=>e.anomaly).forEach(e=>{
+    c.fillStyle="#f6e7d6"; c.fillRect(x(e.start),top,x(e.end)-x(e.start),bottom-top);
+    const label = eventLabel[e.name] || e.name;
+    const labelX = Math.max(left, Math.min(x(e.start)+3, right-c.measureText(label).width));
+    c.fillStyle="#693d17"; c.fillText(label,labelX,top+8,right-left);
+  });
+  for(const p of [0,.25,.5,.75,1]) {
+    c.strokeStyle="#dce8e7"; c.beginPath(); c.moveTo(left,y(p)); c.lineTo(right,y(p)); c.stroke();
+    c.fillStyle="#4c626c"; c.textAlign="right"; c.fillText(Math.round(p*100)+"%",left-6,y(p));
+  }
+  c.textAlign="left"; c.fillText("Day 2",left,bottom+16);
+  c.textAlign="center"; c.fillText("Day 3",x(2880),bottom+16);
+  const time = patient.choices[index].minute;
+  c.beginPath();
+  patient.choices.forEach((s,i)=>i?c.lineTo(x(s.minute),y(s.risk)):c.moveTo(x(s.minute),y(s.risk)));
+  c.strokeStyle="#00746b"; c.lineWidth=1.7; c.stroke();
+  patient.alerts.forEach((a)=>{
+    const ax=x(a.minute);
+    c.beginPath(); c.moveTo(ax,top+5); c.lineTo(ax+4,top+9); c.lineTo(ax,top+13); c.lineTo(ax-4,top+9);
+    c.closePath(); c.fillStyle="#a23f1c"; c.fill();
+  });
+  c.strokeStyle="#233d51"; c.lineWidth=1; c.beginPath(); c.moveTo(x(time),top); c.lineTo(x(time),bottom); c.stroke();
+}
+function step(position) {
+  index=Math.max(0,Math.min(patient.choices.length-1,Number(position)));
+  q("position").value=index;
+  const s=patient.choices[index]; q("time").value=clock(s.minute);
+  const beliefs=Object.entries(s.belief).sort((a,b)=>b[1]-a[1]).slice(0,3)
+    .map(([state,p])=>stateLabel[state]+" "+pct(p)).join(" · ");
+  const measurements=Object.entries(vitalLabel).map(([key,name])=>name+" "+(s.wearable[key]??"—")+
+     (s.expected_now?(s.wearable[key]==null?"":" (baseline "+s.expected_now[key]+")"):"")).join(" · ");
+  const opts=Object.entries(s.lookahead).filter(([key])=>key!=="ESCALATE").map(([key,val])=>{
+    const detail=Array.isArray(val)?val.map(x=>responseLabels[key][x.outcome]+" "+pct(x.deterioration_risk)).join(" · "):
+      "15 min "+pct(val.risk_after_15_min)+" · 60 min "+pct(val.risk_after_60_min);
+    return "<strong>"+(key==="INVESTIGATE"?"Patient check-in":actionLabel[key])+"</strong><span>"+detail+"</span>";
+  }).join("");
+  const response=s.response?"Action result: "+escapeText(s.response.text):
+    (s.interrupted_by_safety?"A safety rule interrupted this action.":"");
+  const currentAlert=patient.alerts.find(a=>a.minute===s.minute);
+  q("decision").innerHTML='<div class="three"><div class="stat">Selected action<strong>'+actionLabel[s.action]+
+    '</strong></div><div class="stat">Anomaly risk<strong>'+pct(s.risk)+'</strong></div><div class="stat">RL score adjustment<strong>'+
+    (s.learned_adjustment>0?"+":"")+s.learned_adjustment.toFixed(2)+'</strong></div></div>'+
+    '<p class="observation">'+measurements+'</p><p class="observation">'+beliefs+'</p>'+
+    (response?'<p class="observation">'+response+'</p>':'')+
+    (currentAlert?'<p class="observation alert">'+escapeText(currentAlert.message)+'</p>':'')+
+    '<h3>What If the Agent Takes a Different Action?</h3><p class="muted small">Each option shows the estimated anomaly risk after the action.</p><div class="whatif">'+opts+'</div>';
+  const recent = s.latest_review;
+  q("memory").innerHTML='<h3>Simulated Review</h3><p class="observation">'+(recent?clock(recent.minute)+" · "+
+    (recent.outcome==="concern_confirmed"?"The reviewer confirmed a concern.":"The reviewer did not confirm a concern."):"No review result yet at this point in the replay.")+
+    '</p><h3>Similar Cases from Training</h3>'+(s.similar_cases.length?'<ul class="list">'+s.similar_cases.map(c=>
+    "<li>"+escapeText(c.case)+" · "+stateLabel[c.outcome]+
+    (c.context?.length?" · Also present: "+c.context.map(key=>eventLabel[key]).join(", "):"")+
+    " · Similarity "+pct(c.similarity)+"</li>").join("")+"</ul>":'<p class="muted">No similar cases were found.</p>');
+  const assessment=s.patient_assessment;
+  q("assessment").hidden=!assessment;
+  if(assessment) {
+    const rows=(names)=>names.map(name=>"<li><span>"+eventLabel[name]+"</span><strong>"+pct(assessment.hypotheses[name])+"</strong></li>").join("");
+    const clinical=Object.keys(eventLabel).filter(key=>["sudden_tachycardia","acute_hypoxemia","gradual_deterioration","hypertensive_episode","subtle_deviation"].includes(key));
+    clinical.sort((a,b)=>assessment.hypotheses[b]-assessment.hypotheses[a]);
+    const cues=[];
+    if(assessment.coexisting_context)cues.push("Physiological anomalies and contextual factors may be present at the same time.");
+    if(assessment.limited_channels.length)cues.push("Few recent readings for "+assessment.limited_channels.map(v=>vitalLabel[v].toLowerCase()).join(", ")+".");
+    if(assessment.uncertain)cues.push("Readings are limited or the models disagree.");
+    q("hypotheses").innerHTML='<p class="muted small">These hypotheses can coexist. The model estimates each probability separately.</p>'+
+      '<div class="hypotheses"><div><h3>Possible Physiological Anomalies</h3><ul>'+rows(clinical)+'</ul></div>'+
+      '<div><h3>Possible Contextual Factors</h3><ul>'+rows(["exercise","sleep_deprivation","sensor_problem"])+'</ul></div></div>'+
+      (cues.length?'<p class="cue">'+cues.join(" ")+'</p>':'');
+  }
+  chart();
+}
+function patientView(position) {
+  stop();
+  patient=data.patients[position];
+  q("profile").textContent=patient.age+" years old · "+(patient.conditions.map(c=>conditionLabel[c]||c).join(", ")||"No major chronic conditions listed")+
+    (patient.scenario?" · "+scenarios[patient.scenario]:"");
+  const log=patient.choices.filter(s=>s.action==="RECHECK"||s.action==="INVESTIGATE")
+    .map(s=>({minute:s.minute,text:actionLabel[s.action]+(s.response?" · "+s.response.text:"")}));
+  patient.alerts.forEach(a=>log.push({minute:a.minute,text:(a.source==="safety"?"Safety rule · ":"")+"Human review recommended"}));
+  patient.reviews.forEach(r=>log.push({minute:r.minute,text:r.outcome==="concern_confirmed"?"Review confirmed a concern":"Review did not confirm a concern"}));
+  q("events").innerHTML=log.sort((a,b)=>a.minute-b.minute).map(a=>'<li><button data-minute="'+a.minute+'">'+clock(a.minute)+
+    '</button> '+escapeText(a.text)+'</li>').join("")||'<li class="muted">The agent only monitored this patient during the replay.</li>';
+  q("position").max=patient.choices.length-1;
+  const firstAlert=patient.alerts[0];
+  step(firstAlert?patient.choices.findIndex(s=>s.minute>=firstAlert.minute):0);
+}
+function stop() { if(timer){clearInterval(timer);timer=null;} q("play").textContent="Play"; }
+q("play").onclick=()=>{
+  if(timer){stop();return;} if(index===patient.choices.length-1)step(0);
+  q("play").textContent="Pause";
+  timer=setInterval(()=>index===patient.choices.length-1?stop():step(index+1),130);
+};
+q("next").onclick=()=>{stop();step(index+1);}; q("previous").onclick=()=>{stop();step(index-1);};
+q("position").oninput=(e)=>{stop();step(e.target.value);}; q("truth").onchange=chart;
+profileSelect.onchange=(e)=>patientView(Number(e.target.value));
+q("events").onclick=(e)=>{if(e.target.dataset.minute){stop();step(patient.choices.findIndex(s=>s.minute>=Number(e.target.dataset.minute)));}};
+canvas.onclick=(e)=>{
+  stop(); const target=patient.choices[0].minute+(patient.choices.at(-1).next_minute-patient.choices[0].minute)*
+    (e.offsetX-42)/(canvas.clientWidth-57);
+  const next=patient.choices.findIndex(s=>s.minute>=target); step(next===-1?patient.choices.length-1:next);
+};
+window.addEventListener("resize",chart);
+if(data.benchmark) {
+  q("benchmark").hidden=false;
+  q("setup").textContent=`The model used ${data.model.train_patients} patients for training and ${data.model.validation_patients} for policy selection. Each of the ${Object.keys(data.benchmark).length} held-out cohorts had ${data.model.test_patients_per_cohort} patients.`;
+  q("metrics").innerHTML=Object.entries(data.benchmark).map(([name,rows])=>"<h3>"+
+    (splitLabel[name]||name)+
+    '</h3><div class="table-area"><table><thead><tr><th>Policy</th><th>Events detected</th><th>False alerts per patient-day</th>'+
+    '<th>Repeat alerts</th><th>Median delay (min)</th><th>Rechecks and check-ins per patient-day</th></tr></thead><tbody>'+
+    Object.entries(rows).map(([key,m])=>'<tr class="'+(key==="closed_loop"?"main":"")+'"><td>'+(variant[key]||key)+
+    '</td><td>'+m.detected+' / '+m.events+'</td><td>'+m.false_alerts_per_patient_day.toFixed(3)+'</td><td>'+
+    m.duplicate_alerts+'</td><td>'+(m.median_delay_minutes??"—")+'</td><td>'+m.queries_per_patient_day.toFixed(2)+
+    "</td></tr>").join("")+"</tbody></table></div>").join("");
+}
+if(data.understanding) {
+  q("understanding").hidden=false;
+  q("understanding-metrics").innerHTML='<p class="muted small">Higher average precision (AP) indicates better risk ranking. Lower Brier scores indicate more accurate probability estimates. Context includes exercise, sleep loss, and device interference.</p>'+
+    '<div class="table-area"><table><thead><tr><th>Held-out cohort</th><th>Earlier AP</th><th>Current AP</th>'+
+    '<th>Earlier AP with context</th><th>Current AP with context</th><th>Earlier Brier score</th><th>Current Brier score</th></tr></thead><tbody>'+
+    Object.entries(data.understanding).map(([name,r])=>'<tr><td>'+splitLabel[name]+'</td><td>'+
+      pct(r.previous?.risk_average_precision)+'</td><td>'+pct(r.current.risk_average_precision)+'</td><td>'+
+      pct(r.previous?.risk_ap_when_context_present)+'</td><td>'+pct(r.current.risk_ap_when_context_present)+'</td><td>'+
+      (r.previous?.risk_brier??"—")+'</td><td>'+r.current.risk_brier+'</td></tr>').join("")+'</tbody></table></div>';
+}
+patientView(0);
+</script>
+</body>
+</html>

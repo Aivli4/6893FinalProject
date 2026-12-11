@@ -1,0 +1,13 @@
+kind,events,false_alarm_rate,system
+exercise,33,0.9090909090909091,A_threshold
+missing_data,16,0.0625,A_threshold
+sensor_noise,19,1.0,A_threshold
+sleep_deprivation,9,0.3333333333333333,A_threshold
+exercise,33,0.030303030303030304,B_agent_rule
+missing_data,16,0.0,B_agent_rule
+sensor_noise,19,0.05263157894736842,B_agent_rule
+sleep_deprivation,9,0.0,B_agent_rule
+exercise,33,0.18181818181818182,B_agent_claude
+missing_data,16,0.0,B_agent_claude
+sensor_noise,19,0.0,B_agent_claude
+sleep_deprivation,9,1.0,B_agent_claude
