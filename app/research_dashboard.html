@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HealthMon | Autonomous Patient Monitoring Demo</title>
+<title>HealthMon | Patient Understanding | Autonomous Monitoring Demo</title>
 <style>
   :root{color-scheme:light;--ink:#152c3a;--muted:#4c626c;--line:#d6e1e1;--paper:#f1f6f5;--teal:#006d66;--warm:#a23f1c}
   *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Segoe UI",sans-serif}
@@ -39,7 +39,7 @@
 </style>
 </head>
 <body>
-<header><h1>Autonomous Patient Monitoring</h1><p>Patient-state estimates and triage decisions for simulated patients</p></header>
+<header><h1>Patient Understanding | Autonomous Monitoring</h1><p>Patient-state estimates and triage decisions for simulated patients</p></header>
 <main>
   <div class="toolbar">
     <label for="patient">Simulated patient</label><select id="patient"></select>
@@ -78,9 +78,8 @@ const eventLabel = {exercise:"Exercise",sleep_deprivation:"Sleep loss",sensor_no
   hypertensive_episode:"Hypertensive episode",subtle_deviation:"Subtle deviation from baseline",sensor_problem:"Sensor interference or missing data"};
 const scenarios = {standard:"Standard scenario",compound:"Overlapping events",novel:"Unseen event patterns"};
 const splitLabel = {shifted:"Higher noise",test:"Standard",complex:"Overlapping events",novel:"Unseen event patterns"};
-const variant = {fixed_threshold:"Fixed thresholds",original_rule_agent:"Original rule-based agent",world_model_planner:"World model planner",
-  closed_loop:"Patient understanding policy",closed_loop_no_similar_cases:"Patient understanding policy without case retrieval",
-  previous_closed_loop:"Earlier closed-loop policy"};
+const variant = {fixed_threshold:"Fixed thresholds",world_model_planner:"World model planner",
+  closed_loop:"Patient understanding policy",closed_loop_no_similar_cases:"Patient understanding policy without case retrieval"};
 const vitalLabel = {hr:"Heart rate",spo2:"Oxygen saturation",temp:"Temperature",sbp:"Systolic BP",dbp:"Diastolic BP"};
 const responseLabels = {RECHECK:["Near baseline","Still deviating","Still far from baseline"],INVESTIGATE:["No response","No significant change reported","Activity, rest, or device issue reported","Symptoms reported"]};
 const escapeText = (value) => String(value).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -215,12 +214,12 @@ if(data.benchmark) {
 if(data.understanding) {
   q("understanding").hidden=false;
   q("understanding-metrics").innerHTML='<p class="muted small">Higher average precision (AP) indicates better risk ranking. Lower Brier scores indicate more accurate probability estimates. Context includes exercise, sleep loss, and device interference.</p>'+
-    '<div class="table-area"><table><thead><tr><th>Held-out cohort</th><th>Earlier AP</th><th>Current AP</th>'+
-    '<th>Earlier AP with context</th><th>Current AP with context</th><th>Earlier Brier score</th><th>Current Brier score</th></tr></thead><tbody>'+
+    '<div class="table-area"><table><thead><tr><th>Held-out cohort</th><th>Current AP</th>'+
+    '<th>Current AP with context</th><th>Current Brier score</th></tr></thead><tbody>'+
     Object.entries(data.understanding).map(([name,r])=>'<tr><td>'+splitLabel[name]+'</td><td>'+
-      pct(r.previous?.risk_average_precision)+'</td><td>'+pct(r.current.risk_average_precision)+'</td><td>'+
-      pct(r.previous?.risk_ap_when_context_present)+'</td><td>'+pct(r.current.risk_ap_when_context_present)+'</td><td>'+
-      (r.previous?.risk_brier??"—")+'</td><td>'+r.current.risk_brier+'</td></tr>').join("")+'</tbody></table></div>';
+      pct(r.current.risk_average_precision)+'</td><td>'+
+      pct(r.current.risk_ap_when_context_present)+'</td><td>'+
+      r.current.risk_brier+'</td></tr>').join("")+'</tbody></table></div>';
 }
 patientView(0);
 </script>

@@ -1,9 +1,0 @@
-kind,events,false_alarm_rate,system
-exercise,562,0.8647686832740213,A_threshold
-missing_data,296,0.030405405405405407,A_threshold
-sensor_noise,347,1.0,A_threshold
-sleep_deprivation,128,0.3671875,A_threshold
-exercise,562,0.005338078291814947,B_agent
-missing_data,296,0.0,B_agent
-sensor_noise,347,0.069164265129683,B_agent
-sleep_deprivation,128,0.0859375,B_agent

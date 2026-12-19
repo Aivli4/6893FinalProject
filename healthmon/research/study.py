@@ -9,8 +9,6 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 
 from ..config import EVAL_START, MINUTES_PER_DAY
-from ..db import connect
-from ..monitors.agent import AgentConfig, AutonomousAgent, make_policy
 from ..monitors.threshold import ThresholdMonitor
 from .data import CLINICAL_HYPOTHESES, HYPOTHESES, RISK, make_cohort
 from .loop import QPolicy, RunResult, run_patient
@@ -18,7 +16,7 @@ from .patient_model import PatientModel, labels
 from .world import CaseBank, WorldModel, probabilities
 
 MODEL_VERSION = 3
-PREVIOUS_MODEL = Path(__file__).resolve().parents[2] / "models" / "closed_loop_v2.json.gz"
+REFERENCE = Path(__file__).resolve().parents[2] / "models" / "reference_coefficients.json"
 
 
 def write_json(path, data, compressed=False):
@@ -59,7 +57,7 @@ def save_model(path, world, policy, metadata):
 def load_model(path):
     with gzip.open(path, "rt", encoding="utf-8") as stream:
         data = json.load(stream)
-    if data.get("version") not in (2, MODEL_VERSION):
+    if data.get("version") != MODEL_VERSION:
         raise ValueError("Unsupported closed-loop model version")
     w, p = data["world"], data["policy"]
     c = w["cases"]
@@ -77,39 +75,6 @@ def load_model(path):
                      {tuple(state): np.asarray(count) for state, _, count in p["values"]},
                      p["scale"], p["escalation_bias"])
     return world, policy, data["metadata"]
-
-
-class _RuleEnvironment:
-    """The original rules use the exact same sensors and check-in outcomes in this study."""
-
-    def __init__(self, patient):
-        self.patient = patient
-
-    def recheck(self, t, vitals):
-        from ..config import VITALS
-
-        t = min(t, len(self.patient.fresh_values) - 1)
-        return {v: round(float(self.patient.fresh_values[t, VITALS.index(v)]), 2) for v in vitals}
-
-    def investigate(self, t):
-        t = min(t, len(self.patient.checkin) - 1)
-        return ("No response", "Feeling okay", "I was walking or adjusting the strap", "I feel unwell")[
-            self.patient.checkin[t]]
-
-
-def run_rule(patient):
-    conn = connect(":memory:")
-    try:
-        config = AgentConfig()
-        agent = AutonomousAgent(config, make_policy(config), conn, "closed-loop-benchmark")
-        alarms, cases, _, _ = agent.run(patient.frame, patient.profile, _RuleEnvironment(patient),
-                                        patient.profile.patient_id)
-    finally:
-        conn.close()
-    actions = [s["action"] for c in cases for s in c["steps"]]
-    return RunResult(alarms=[{"minute": a["t"], "source": a["source"]} for a in alarms],
-                     queries=[actions.count("RECHECK"), actions.count("INVESTIGATE")],
-                     minutes_observed=len(patient.frame) - EVAL_START)
 
 
 def run_threshold(patient):
@@ -187,14 +152,13 @@ def _selection(metrics):
             0.15 * (metrics["median_delay_minutes"] or 0) + 0.035 * (metrics["p90_delay_minutes"] or 0))
 
 
-def train_model(train, validation, seed, epochs, log=print, previous=None):
+def train_model(train, validation, seed, epochs, log=print):
     world = WorldModel.fit(train, seed, contextual=True)
     rng = np.random.default_rng(seed + 91)
     learner = QPolicy(scale=1.0)
     train_readings = [world.predict_readings(p.evidence.features) for p in train]
     val_readings = [world.predict_readings(p.evidence.features) for p in validation]
-    if previous is not None:
-        world.patient_model.reference_coefficients = previous[0].coefficients
+    world.patient_model.reference_coefficients = np.asarray(json.loads(REFERENCE.read_text()), dtype=np.float32)
     world.patient_model.calibrate(validation, val_readings)
     train_context = _context_readings(world, train)
     val_context = _context_readings(world, validation)
@@ -241,22 +205,16 @@ def train_model(train, validation, seed, epochs, log=print, previous=None):
     return world, selected, {"planner": reference, "selected": selection, "candidates": attempts}
 
 
-def benchmark(patients, world, policy, previous=None):
+def benchmark(patients, world, policy):
     readings = [world.predict_readings(p.evidence.features) for p in patients]
     caches = [{} for _ in patients]
     context = _context_readings(world, patients)
     policies = [
         ("fixed_threshold", [run_threshold(p) for p in patients], False),
-        ("original_rule_agent", [run_rule(p) for p in patients], False),
         ("world_model_planner", _batch(patients, world, QPolicy(), readings, caches, context=context), True),
         ("closed_loop", _batch(patients, world, policy, readings, caches, context=context), True),
         ("closed_loop_no_similar_cases", _batch(patients, world, policy, readings, caches, False, context=context), True),
     ]
-    if previous is not None:
-        old, old_policy, _ = previous
-        old_readings = [old.predict_readings(p.evidence.features) for p in patients]
-        policies.insert(2, ("previous_closed_loop",
-                            _batch(patients, old, old_policy, old_readings, [{} for _ in patients]), True))
     return {key: measure(patients, runs, include_reward) for key, runs, include_reward in policies}
 
 
@@ -271,8 +229,8 @@ def _average_precision(target, prediction):
     return round(float(np.sum(increments * hit[threshold] / (threshold + 1)) / hit[-1]), 5)
 
 
-def score_understanding(patients, world, previous):
-    actual, modeled, fused, baseline = [], [], [], []
+def score_understanding(patients, world):
+    actual, modeled, fused = [], [], []
     for patient in patients:
         t = slice(EVAL_START, None, 10)
         actual.append(labels(patient)[t])
@@ -281,15 +239,13 @@ def score_understanding(patients, world, previous):
         ours = world.predict_readings(patient.evidence.features[t])[:, RISK:].sum(axis=1)
         reference = world.patient_model.reference_risk(patient.evidence.features[t])
         fused.append(world.patient_model.combine(ours, pred[t], reference))
-        if previous:
-            baseline.append(previous[0].predict_readings(patient.evidence.features[t])[:, RISK:].sum(axis=1))
     target, pred = np.concatenate(actual), np.concatenate(modeled)
     has_context = target[:, CLINICAL_HYPOTHESES:-1].any(axis=1)
     result = {"snapshots": len(pred), "context_snapshots": int(has_context.sum()),
               "coexisting_snapshots": int((has_context & target[:, -1]).sum()),
               "hypothesis_average_precision": {name: _average_precision(target[:, i], pred[:, i])
                                                for i, name in enumerate(HYPOTHESES)}}
-    for key, values in (("previous", baseline), ("current", fused)):
+    for key, values in (("current", fused),):
         if values:
             risk = np.concatenate(values)
             result[key] = {"risk_brier": round(float(np.mean((risk - target[:, -1])**2)), 5),
@@ -319,8 +275,7 @@ def train_study(model_path, report_path, seed, train_count, validation_count, te
     log(f"Generating {train_count} training and {validation_count} validation patients")
     train = make_cohort("train", train_count, seed, mode="mixed")
     validation = make_cohort("validation", validation_count, seed, mode="mixed")
-    previous = load_model(PREVIOUS_MODEL) if PREVIOUS_MODEL.is_file() else None
-    world, policy, validation_results = train_model(train, validation, seed, epochs, log, previous)
+    world, policy, validation_results = train_model(train, validation, seed, epochs, log)
     metadata = {"seed": seed, "train_patients": train_count, "validation_patients": validation_count,
                 "test_patients_per_cohort": test_count, "epochs": epochs,
                 "selected_epoch": validation_results["selected"]["epoch"], "patient_model": "factorized",
@@ -331,9 +286,9 @@ def train_study(model_path, report_path, seed, train_count, validation_count, te
                                  ("complex", "compound", False), ("novel", "novel", True)):
         log(f"Evaluating {split} cohort ({test_count} patients)")
         patients = make_cohort(split, test_count, seed, shifted=shifted, mode=mode)
-        report["test"][split] = benchmark(patients, world, policy, previous)
+        report["test"][split] = benchmark(patients, world, policy)
         report["forecasts"][split] = score_forecasts(patients, world)
-        report["understanding"][split] = score_understanding(patients, world, previous)
+        report["understanding"][split] = score_understanding(patients, world)
     write_json(report_path, report)
     return report
 

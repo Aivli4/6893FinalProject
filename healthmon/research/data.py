@@ -9,7 +9,7 @@ from ..environment import RECHECK_NOISE
 from ..monitors.features import FeatureConfig, compute_features, directional, fit_baseline, safety_flags
 from ..scenarios import ANOMALY_KINDS, BENIGN_KINDS
 from ..simulator import HealthStateEngine, patient_seed
-from ..synthea import PatientProfile
+from ..profile import PatientProfile
 from .composite import CompositeEngine
 
 STATES = ("stable", "exercise", "sleep_loss", "sensor_problem", "acute", "gradual", "subtle")

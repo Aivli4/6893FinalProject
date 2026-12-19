@@ -1244,85 +1244,6 @@
           }
         }
       },
-      "original_rule_agent": {
-        "patients": 64,
-        "events": 32,
-        "detected": 32,
-        "event_recall": 1.0,
-        "false_alerts_per_patient_day": 0.2266,
-        "alert_precision": 0.893,
-        "median_delay_minutes": 28.5,
-        "p90_delay_minutes": 195.9,
-        "alerts": 271,
-        "false_alerts": 29,
-        "duplicate_alerts": 210,
-        "safety_alerts": 21,
-        "rechecks": 310,
-        "checkins": 124,
-        "queries_per_patient_day": 3.3906,
-        "per_kind": {
-          "acute_hypoxemia": {
-            "events": 6,
-            "detected": 6
-          },
-          "gradual_deterioration": {
-            "events": 7,
-            "detected": 7
-          },
-          "hypertensive_episode": {
-            "events": 7,
-            "detected": 7
-          },
-          "subtle_deviation": {
-            "events": 6,
-            "detected": 6
-          },
-          "sudden_tachycardia": {
-            "events": 6,
-            "detected": 6
-          }
-        }
-      },
-      "previous_closed_loop": {
-        "patients": 64,
-        "events": 32,
-        "detected": 31,
-        "event_recall": 0.9688,
-        "false_alerts_per_patient_day": 0.1016,
-        "alert_precision": 0.8088,
-        "median_delay_minutes": 36.0,
-        "p90_delay_minutes": 191.0,
-        "alerts": 68,
-        "false_alerts": 13,
-        "duplicate_alerts": 24,
-        "safety_alerts": 12,
-        "rechecks": 114,
-        "checkins": 32,
-        "queries_per_patient_day": 1.1406,
-        "per_kind": {
-          "acute_hypoxemia": {
-            "events": 6,
-            "detected": 6
-          },
-          "gradual_deterioration": {
-            "events": 7,
-            "detected": 7
-          },
-          "hypertensive_episode": {
-            "events": 7,
-            "detected": 7
-          },
-          "subtle_deviation": {
-            "events": 6,
-            "detected": 5
-          },
-          "sudden_tachycardia": {
-            "events": 6,
-            "detected": 6
-          }
-        },
-        "reward_per_patient": 0.4142
-      },
       "world_model_planner": {
         "patients": 64,
         "events": 32,
@@ -1483,85 +1404,6 @@
             "detected": 7
           }
         }
-      },
-      "original_rule_agent": {
-        "patients": 64,
-        "events": 32,
-        "detected": 30,
-        "event_recall": 0.9375,
-        "false_alerts_per_patient_day": 0.1406,
-        "alert_precision": 0.9259,
-        "median_delay_minutes": 31.5,
-        "p90_delay_minutes": 191.6,
-        "alerts": 243,
-        "false_alerts": 18,
-        "duplicate_alerts": 195,
-        "safety_alerts": 8,
-        "rechecks": 328,
-        "checkins": 135,
-        "queries_per_patient_day": 3.6172,
-        "per_kind": {
-          "acute_hypoxemia": {
-            "events": 6,
-            "detected": 6
-          },
-          "gradual_deterioration": {
-            "events": 6,
-            "detected": 6
-          },
-          "hypertensive_episode": {
-            "events": 6,
-            "detected": 6
-          },
-          "subtle_deviation": {
-            "events": 7,
-            "detected": 6
-          },
-          "sudden_tachycardia": {
-            "events": 7,
-            "detected": 6
-          }
-        }
-      },
-      "previous_closed_loop": {
-        "patients": 64,
-        "events": 32,
-        "detected": 30,
-        "event_recall": 0.9375,
-        "false_alerts_per_patient_day": 0.0938,
-        "alert_precision": 0.8261,
-        "median_delay_minutes": 36.5,
-        "p90_delay_minutes": 188.2,
-        "alerts": 69,
-        "false_alerts": 12,
-        "duplicate_alerts": 27,
-        "safety_alerts": 7,
-        "rechecks": 102,
-        "checkins": 42,
-        "queries_per_patient_day": 1.125,
-        "per_kind": {
-          "acute_hypoxemia": {
-            "events": 6,
-            "detected": 6
-          },
-          "gradual_deterioration": {
-            "events": 6,
-            "detected": 6
-          },
-          "hypertensive_episode": {
-            "events": 6,
-            "detected": 6
-          },
-          "subtle_deviation": {
-            "events": 7,
-            "detected": 6
-          },
-          "sudden_tachycardia": {
-            "events": 7,
-            "detected": 6
-          }
-        },
-        "reward_per_patient": 0.3684
       },
       "world_model_planner": {
         "patients": 64,
@@ -1724,85 +1566,6 @@
           }
         }
       },
-      "original_rule_agent": {
-        "patients": 64,
-        "events": 45,
-        "detected": 42,
-        "event_recall": 0.9333,
-        "false_alerts_per_patient_day": 0.5547,
-        "alert_precision": 0.7815,
-        "median_delay_minutes": 34.5,
-        "p90_delay_minutes": 132.2,
-        "alerts": 325,
-        "false_alerts": 71,
-        "duplicate_alerts": 214,
-        "safety_alerts": 69,
-        "rechecks": 475,
-        "checkins": 127,
-        "queries_per_patient_day": 4.7031,
-        "per_kind": {
-          "acute_hypoxemia": {
-            "events": 8,
-            "detected": 5
-          },
-          "gradual_deterioration": {
-            "events": 6,
-            "detected": 6
-          },
-          "hypertensive_episode": {
-            "events": 12,
-            "detected": 12
-          },
-          "subtle_deviation": {
-            "events": 10,
-            "detected": 10
-          },
-          "sudden_tachycardia": {
-            "events": 9,
-            "detected": 9
-          }
-        }
-      },
-      "previous_closed_loop": {
-        "patients": 64,
-        "events": 45,
-        "detected": 38,
-        "event_recall": 0.8444,
-        "false_alerts_per_patient_day": 0.25,
-        "alert_precision": 0.6832,
-        "median_delay_minutes": 89.5,
-        "p90_delay_minutes": 193.8,
-        "alerts": 101,
-        "false_alerts": 32,
-        "duplicate_alerts": 34,
-        "safety_alerts": 42,
-        "rechecks": 177,
-        "checkins": 54,
-        "queries_per_patient_day": 1.8047,
-        "per_kind": {
-          "acute_hypoxemia": {
-            "events": 8,
-            "detected": 5
-          },
-          "gradual_deterioration": {
-            "events": 6,
-            "detected": 6
-          },
-          "hypertensive_episode": {
-            "events": 12,
-            "detected": 10
-          },
-          "subtle_deviation": {
-            "events": 10,
-            "detected": 9
-          },
-          "sudden_tachycardia": {
-            "events": 9,
-            "detected": 8
-          }
-        },
-        "reward_per_patient": -1.6819
-      },
       "world_model_planner": {
         "patients": 64,
         "events": 45,
@@ -1963,85 +1726,6 @@
             "detected": 6
           }
         }
-      },
-      "original_rule_agent": {
-        "patients": 64,
-        "events": 42,
-        "detected": 38,
-        "event_recall": 0.9048,
-        "false_alerts_per_patient_day": 0.2734,
-        "alert_precision": 0.8177,
-        "median_delay_minutes": 51.0,
-        "p90_delay_minutes": 191.8,
-        "alerts": 192,
-        "false_alerts": 35,
-        "duplicate_alerts": 121,
-        "safety_alerts": 41,
-        "rechecks": 331,
-        "checkins": 132,
-        "queries_per_patient_day": 3.6172,
-        "per_kind": {
-          "acute_hypoxemia": {
-            "events": 8,
-            "detected": 8
-          },
-          "gradual_deterioration": {
-            "events": 6,
-            "detected": 6
-          },
-          "hypertensive_episode": {
-            "events": 8,
-            "detected": 8
-          },
-          "subtle_deviation": {
-            "events": 12,
-            "detected": 10
-          },
-          "sudden_tachycardia": {
-            "events": 8,
-            "detected": 6
-          }
-        }
-      },
-      "previous_closed_loop": {
-        "patients": 64,
-        "events": 42,
-        "detected": 38,
-        "event_recall": 0.9048,
-        "false_alerts_per_patient_day": 0.2344,
-        "alert_precision": 0.703,
-        "median_delay_minutes": 69.5,
-        "p90_delay_minutes": 363.2,
-        "alerts": 101,
-        "false_alerts": 30,
-        "duplicate_alerts": 36,
-        "safety_alerts": 29,
-        "rechecks": 193,
-        "checkins": 50,
-        "queries_per_patient_day": 1.8984,
-        "per_kind": {
-          "acute_hypoxemia": {
-            "events": 8,
-            "detected": 7
-          },
-          "gradual_deterioration": {
-            "events": 6,
-            "detected": 6
-          },
-          "hypertensive_episode": {
-            "events": 8,
-            "detected": 8
-          },
-          "subtle_deviation": {
-            "events": 12,
-            "detected": 11
-          },
-          "sudden_tachycardia": {
-            "events": 8,
-            "detected": 6
-          }
-        },
-        "reward_per_patient": -1.3424
       },
       "world_model_planner": {
         "patients": 64,
@@ -2230,11 +1914,6 @@
         "sleep_deprivation": 0.71688,
         "sensor_problem": 0.69548
       },
-      "previous": {
-        "risk_brier": 0.01799,
-        "risk_average_precision": 0.91855,
-        "risk_ap_when_context_present": null
-      },
       "current": {
         "risk_brier": 0.01949,
         "risk_average_precision": 0.8985,
@@ -2254,11 +1933,6 @@
         "exercise": 0.89134,
         "sleep_deprivation": 0.72916,
         "sensor_problem": 0.52444
-      },
-      "previous": {
-        "risk_brier": 0.01453,
-        "risk_average_precision": 0.91723,
-        "risk_ap_when_context_present": null
       },
       "current": {
         "risk_brier": 0.01537,
@@ -2280,11 +1954,6 @@
         "sleep_deprivation": 0.7672,
         "sensor_problem": 0.78767
       },
-      "previous": {
-        "risk_brier": 0.03183,
-        "risk_average_precision": 0.80937,
-        "risk_ap_when_context_present": 0.45027
-      },
       "current": {
         "risk_brier": 0.02607,
         "risk_average_precision": 0.89267,
@@ -2304,11 +1973,6 @@
         "exercise": 0.7641,
         "sleep_deprivation": 0.71283,
         "sensor_problem": 0.73575
-      },
-      "previous": {
-        "risk_brier": 0.03968,
-        "risk_average_precision": 0.73593,
-        "risk_ap_when_context_present": 0.45549
       },
       "current": {
         "risk_brier": 0.03493,
